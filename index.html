@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NPD Tracker</title>
+<style>
+:root{
+  --bg:#060B14;--s1:#0C1220;--s2:#111827;--s3:#1A2337;
+  --bd:#1F2D42;--bd2:#2A3B52;
+  --tx:#E2EAF4;--t2:#7A8FA6;--t3:#344B63;
+  --green:#16A34A;--green-bg:#052010;--green-fg:#4ADE80;
+  --blue:#2563EB;--blue-bg:#0A1830;--blue-fg:#60A5FA;
+  --amber:#D97706;--amber-bg:#1C1203;--amber-fg:#FCD34D;
+  --red:#DC2626;--red-bg:#1A0505;--red-fg:#FCA5A5;
+  --purple:#7C3AED;--purple-bg:#120A24;--purple-fg:#A78BFA;
+  --r:6px;--r2:10px;--r3:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);font-size:13px}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:216px;background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.sb-brand{padding:14px 14px 12px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:9px}
+.sb-icon{width:30px;height:30px;border-radius:var(--r);background:linear-gradient(135deg,var(--green),#0D7A35);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-icon svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.sb-name{font-size:13px;font-weight:700;color:var(--tx);letter-spacing:-.2px}
+.sb-sub{font-size:9px;color:var(--t3);margin-top:1px}
+.sb-sec{padding:14px 13px 4px;font-size:9px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.1em}
+.sb-nav{display:flex;align-items:center;gap:8px;padding:7px 13px;cursor:pointer;color:var(--t2);font-size:11px;font-weight:500;border-left:2px solid transparent;transition:all .12s}
+.sb-nav:hover{color:var(--tx);background:rgba(255,255,255,.03)}
+.sb-nav.active{color:var(--green-fg);border-left-color:var(--green);background:rgba(22,163,74,.07)}
+.sb-nav svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.sb-hr{height:1px;background:var(--bd);margin:5px 0}
+.sb-skus{flex:1;overflow-y:auto;padding:3px 0}
+.sb-sku{display:flex;align-items:center;gap:7px;padding:6px 13px;cursor:pointer;color:var(--t3);font-size:11px;transition:all .12s;border-left:2px solid transparent}
+.sb-sku:hover{color:var(--t2)}
+.sb-sku.active{color:var(--tx);border-left-color:var(--blue)}
+.sb-sku-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.sb-sku-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-sku-pct{font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;flex-shrink:0}
+.sb-bottom{padding:10px 13px;border-top:1px solid var(--bd)}
+.btn-add-sku{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:8px;border-radius:var(--r);background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.2);color:var(--green-fg);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn-add-sku:hover{background:rgba(22,163,74,.2)}
+.btn-add-sku svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.topbar{height:50px;background:var(--s1);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 20px;gap:10px;flex-shrink:0}
+.tb-title{font-size:14px;font-weight:700;flex:1;letter-spacing:-.2px}
+.tb-filter{padding:5px 9px;border-radius:var(--r);border:1px solid var(--bd);background:var(--s2);color:var(--t2);font-size:11px;cursor:pointer;font-family:inherit}
+.tb-filter:focus{outline:none;border-color:var(--blue)}
+.btn-primary{display:flex;align-items:center;gap:5px;padding:6px 13px;border-radius:var(--r);background:var(--green);border:none;color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s}
+.btn-primary:hover{background:#15803D}
+.btn-primary svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.content{flex:1;overflow-y:auto;padding:18px 20px 32px}
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:16px}
+.kpi-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r2);padding:12px 14px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-card.c-green::before{background:var(--green)}
+.kpi-card.c-blue::before{background:var(--blue)}
+.kpi-card.c-amber::before{background:var(--amber)}
+.kpi-card.c-red::before{background:var(--red)}
+.kpi-card.c-purple::before{background:var(--purple)}
+.kpi-card.c-grey::before{background:var(--bd2)}
+.kpi-label{font-size:9px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.kpi-value{font-size:22px;font-weight:800;letter-spacing:-.5px;line-height:1}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:9px;font-weight:700;white-space:nowrap}
+.b-on{background:var(--green-bg);color:var(--green-fg)}
+.b-risk{background:var(--amber-bg);color:var(--amber-fg)}
+.b-delayed{background:var(--red-bg);color:var(--red-fg)}
+.b-planned{background:var(--s3);color:var(--t2)}
+.b-complete{background:#082215;color:#86EFAC}
+.b-inhouse{background:#081A08;color:#86EFAC}
+.b-contract{background:var(--blue-bg);color:var(--blue-fg)}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.p-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r2);cursor:pointer;transition:all .15s;overflow:hidden}
+.p-card:hover{border-color:var(--bd2);transform:translateY(-1px)}
+.p-card.selected{border:1.5px solid var(--blue)}
+.pc-head{padding:13px 14px 9px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pc-name{font-size:13px;font-weight:700;color:var(--tx)}
+.pc-model{font-size:10px;color:var(--t3);margin-top:2px}
+.pc-badges{display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex-shrink:0}
+.pc-meta{padding:0 14px 9px;display:flex;gap:12px;flex-wrap:wrap}
+.mi{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--t3)}
+.mi svg{width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pc-prog{padding:0 14px 10px}
+.prog-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--t3);margin-bottom:4px}
+.prog-track{height:4px;background:var(--bd);border-radius:2px;overflow:hidden}
+.prog-bar{height:100%;border-radius:2px;transition:width .4s}
+.stage-pip{padding:0 14px 12px;display:flex;align-items:center;gap:2px}
+.pip-dot{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:800;flex-shrink:0}
+.pip-line{flex:1;height:1px}
+.detail-wrap{animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.back-row{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.back-btn{display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:var(--r);border:1px solid var(--bd);background:var(--s2);color:var(--t2);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+.back-btn:hover{background:var(--s3);color:var(--tx)}
+.back-btn svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.bc-sep{color:var(--t3);font-size:12px}
+.bc-current{font-size:13px;font-weight:700;color:var(--tx)}
+.bc-model{font-size:11px;color:var(--t3)}
+.hero{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r2);padding:20px;margin-bottom:12px}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.hero-name{font-size:22px;font-weight:800;letter-spacing:-.4px;color:var(--tx)}
+.hero-meta{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center}
+.hero-actions{display:flex;gap:6px;flex-shrink:0}
+.btn-ghost{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--r);border:1px solid var(--bd);background:transparent;color:var(--t2);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-ghost:hover{background:var(--s3);color:var(--tx)}
+.btn-ghost svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn-danger{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--r);border:1px solid var(--red-bg);background:transparent;color:var(--red-fg);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-danger:hover{background:var(--red-bg)}
+.btn-danger svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hero-prog-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--t2);margin-bottom:6px}
+.hero-prog-track{height:8px;background:var(--bd);border-radius:4px;overflow:hidden}
+.hero-prog-bar{height:100%;border-radius:4px;transition:width .4s}
+.detail-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.dkpi{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r2);padding:11px 13px}
+.dkpi-l{font-size:9px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.dkpi-v{font-size:16px;font-weight:800;letter-spacing:-.3px}
+.stages-ov{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-bottom:12px}
+.stg-ov{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:8px 4px;text-align:center;cursor:pointer;transition:all .15s}
+.stg-ov:hover{border-color:var(--bd2)}
+.stg-ov-num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;margin:0 auto 4px}
+.stg-ov-n{font-size:8px;color:var(--t3);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stg-ov-pct{font-size:9px;font-weight:700;margin-top:3px}
+.sec-label{font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.stage-block{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r2);margin-bottom:5px;overflow:hidden}
+.stage-hdr{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;transition:background .12s;user-select:none}
+.stage-hdr:hover{background:var(--s3)}
+.stage-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.stage-title{font-size:11px;font-weight:600;flex:1;color:var(--tx)}
+.stage-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.stage-count{font-size:9px;color:var(--t3)}
+.stg-mini-track{width:40px;height:3px;background:var(--bd);border-radius:2px;overflow:hidden}
+.stg-mini-bar{height:100%;border-radius:2px}
+.stage-pct{font-size:9px;font-weight:700;min-width:24px;text-align:right}
+.stage-chev{display:flex;align-items:center;color:var(--t3)}
+.stage-chev svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.stage-chev.open svg{transform:rotate(90deg)}
+.stage-body{background:var(--bg);border-top:1px solid var(--bd)}
+.task-head{display:grid;grid-template-columns:1fr 72px 92px 88px 20px;gap:4px;padding:5px 11px 4px;border-bottom:1px solid var(--bd)}
+.task-head span{font-size:8px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.07em}
+.task-row{display:grid;grid-template-columns:1fr 72px 92px 88px 20px;gap:4px;padding:4px 11px;border-bottom:1px solid var(--bd);align-items:center}
+.task-row:last-of-type{border-bottom:none}
+.task-row:hover{background:rgba(255,255,255,.015)}
+.t-inp{width:100%;padding:3px 5px;border:1px solid transparent;border-radius:4px;font-size:10px;color:var(--tx);background:transparent;font-family:inherit}
+.t-inp:hover{border-color:var(--bd)}
+.t-inp:focus{border-color:var(--blue);background:var(--s2);outline:none}
+.t-date{width:100%;padding:3px 5px;border:1px solid transparent;border-radius:4px;font-size:10px;color:var(--tx);background:transparent;font-family:inherit;color-scheme:dark}
+.t-date:hover{border-color:var(--bd)}
+.t-date:focus{border-color:var(--blue);background:var(--s2);outline:none}
+.t-sel{width:100%;padding:2px 5px;border:1px solid transparent;border-radius:4px;font-size:9px;font-weight:700;cursor:pointer;background:transparent;font-family:inherit}
+.t-sel:hover{border-color:var(--bd)}
+.t-sel:focus{outline:none}
+.ts-done{color:var(--green-fg);background:var(--green-bg)}
+.ts-prog{color:var(--blue-fg);background:var(--blue-bg)}
+.ts-pend{color:var(--t2);background:var(--s3)}
+.ts-risk{color:var(--amber-fg);background:var(--amber-bg)}
+.ts-del{color:var(--red-fg);background:var(--red-bg)}
+.t-del-btn{background:none;border:none;cursor:pointer;color:var(--t3);width:18px;height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;padding:0}
+.t-del-btn:hover{background:var(--red-bg);color:var(--red-fg)}
+.t-del-btn svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.task-add-row{padding:5px 11px}
+.task-add-btn{display:flex;align-items:center;gap:4px;padding:3px 8px;border:1px dashed var(--bd);border-radius:4px;background:transparent;color:var(--t3);font-size:9px;cursor:pointer;font-family:inherit;transition:all .15s}
+.task-add-btn:hover{border-color:var(--blue);color:var(--blue-fg);background:var(--blue-bg)}
+.task-add-btn svg{width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.table-wrap{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r2);overflow:hidden}
+.data-tbl{width:100%;border-collapse:collapse;font-size:11px}
+.data-tbl th{padding:9px 13px;background:var(--s2);color:var(--t3);font-weight:700;font-size:9px;text-align:left;border-bottom:1px solid var(--bd);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.data-tbl td{padding:10px 13px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.data-tbl tr:last-child td{border-bottom:none}
+.data-tbl tr:hover td{background:rgba(255,255,255,.02);cursor:pointer}
+.data-tbl tr.hl td{background:rgba(37,99,235,.06)}
+.an-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.an-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r2);padding:14px 16px}
+.an-card.full{grid-column:1/-1}
+.an-title{font-size:10px;font-weight:700;color:var(--t2);margin-bottom:12px}
+.brow{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.brow:last-child{margin-bottom:0}
+.blabel{width:110px;font-size:10px;color:var(--t2);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btrack{flex:1;height:5px;background:var(--bd);border-radius:3px;overflow:hidden}
+.bfill{height:100%;border-radius:3px;transition:width .5s}
+.bval{width:32px;text-align:right;font-size:10px;color:var(--t3);flex-shrink:0}
+.g-axis{display:flex;margin-left:100px;margin-bottom:5px}
+.g-axis span{flex:1;font-size:8px;color:var(--t3);text-align:center}
+.g-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.g-lbl{width:92px;font-size:10px;color:var(--t2);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-track{flex:1;height:16px;background:var(--s2);border-radius:3px;position:relative;overflow:hidden}
+.g-bar{position:absolute;height:100%;border-radius:3px;display:flex;align-items:center;padding:0 6px;font-size:8px;font-weight:700;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden}
+.g-today{position:absolute;top:0;bottom:0;width:1px;background:var(--red-fg);opacity:.6;z-index:5}
+.confirm-mask{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:200}
+.confirm-mask.show{display:flex}
+.confirm-box{background:var(--s2);border:1px solid var(--bd2);border-radius:var(--r3);padding:24px;width:100%;max-width:360px;margin:16px}
+.confirm-icon{width:36px;height:36px;border-radius:50%;background:var(--amber-bg);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.confirm-icon svg{width:18px;height:18px;stroke:var(--amber-fg);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.confirm-title{font-size:14px;font-weight:700;color:var(--tx);margin-bottom:6px}
+.confirm-msg{font-size:12px;color:var(--t2);line-height:1.55;margin-bottom:20px}
+.confirm-btns{display:flex;justify-content:flex-end;gap:8px}
+.cnf-cancel{padding:7px 16px;border-radius:var(--r);border:1px solid var(--bd);background:transparent;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.cnf-cancel:hover{background:var(--s3)}
+.cnf-ok{padding:7px 16px;border-radius:var(--r);border:none;background:var(--red);color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.cnf-ok:hover{background:#B91C1C}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:32px 16px;overflow-y:auto}
+.modal-mask.show{display:flex}
+.modal{background:var(--s2);border:1px solid var(--bd2);border-radius:var(--r3);width:100%;max-width:460px;overflow:hidden;margin:auto}
+.modal-hdr{padding:15px 18px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center}
+.modal-hdr h3{font-size:14px;font-weight:700}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--t2);width:26px;height:26px;border-radius:var(--r);display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:var(--s3);color:var(--tx)}
+.modal-close svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.modal-body{padding:16px 18px}
+.frow{margin-bottom:12px}
+.frow label{display:block;font-size:10px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.frow input,.frow select,.frow textarea{display:block;width:100%;padding:8px 10px;border-radius:var(--r);border:1px solid var(--bd);background:var(--s3);color:var(--tx);font-size:12px;font-family:inherit;transition:border .15s;color-scheme:dark}
+.frow input:focus,.frow select:focus,.frow textarea:focus{outline:none;border-color:var(--blue)}
+.frow textarea{resize:vertical;min-height:56px;line-height:1.5}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mfg-row{display:flex;gap:8px}
+.mfg-opt{flex:1;border:1px solid var(--bd);border-radius:var(--r);padding:9px;text-align:center;cursor:pointer;transition:all .15s;background:var(--s3)}
+.mfg-opt:hover{border-color:var(--bd2)}
+.mfg-opt.sel{border-color:var(--blue);background:var(--blue-bg)}
+.mfg-opt svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto 5px;color:var(--t2)}
+.mfg-opt.sel svg{color:var(--blue-fg)}
+.mo-lbl{font-size:11px;font-weight:600;color:var(--tx)}
+.mo-sub{font-size:9px;color:var(--t3);margin-top:1px}
+.sts-row{display:flex;gap:5px;flex-wrap:wrap}
+.sts-btn{padding:5px 10px;border-radius:20px;border:1px solid var(--bd);font-size:10px;font-weight:700;cursor:pointer;color:var(--t2);background:var(--s3);font-family:inherit;transition:all .15s}
+.sts-btn.sp{border-color:var(--blue);color:var(--blue-fg);background:var(--blue-bg)}
+.sts-btn.so{border-color:var(--green);color:var(--green-fg);background:var(--green-bg)}
+.sts-btn.sr{border-color:var(--amber);color:var(--amber-fg);background:var(--amber-bg)}
+.sts-btn.sd{border-color:var(--red);color:var(--red-fg);background:var(--red-bg)}
+.sts-btn.sc{border-color:var(--purple);color:var(--purple-fg);background:var(--purple-bg)}
+.stg-range{width:100%;margin-top:4px}
+.stg-range-lbl{font-size:10px;color:var(--blue-fg);font-weight:700;margin-top:5px}
+.modal-ftr{padding:12px 18px;border-top:1px solid var(--bd);display:flex;justify-content:flex-end;gap:7px;background:var(--s2)}
+.btn-save{padding:7px 18px;border-radius:var(--r);border:none;background:var(--green);color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-save:hover{background:#15803D}
+.btn-cnl{padding:7px 14px;border-radius:var(--r);border:1px solid var(--bd);background:transparent;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-cnl:hover{background:var(--s3)}
+.empty{text-align:center;padding:40px;color:var(--t3);font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-icon"><svg viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg></div>
+    <div><div class="sb-name">NPD Tracker</div><div class="sb-sub">New Product Development</div></div>
+  </div>
+  <div class="sb-sec">Views</div>
+  <div class="sb-nav active" id="nav-overview" onclick="goView('overview')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Overview
+  </div>
+  <div class="sb-nav" id="nav-pipeline" onclick="goView('pipeline')">
+    <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Pipeline
+  </div>
+  <div class="sb-nav" id="nav-analytics" onclick="goView('analytics')">
+    <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Analytics
+  </div>
+  <div class="sb-hr"></div>
+  <div class="sb-sec">Products</div>
+  <div class="sb-skus" id="sb-skus"></div>
+  <div class="sb-bottom">
+    <button class="btn-add-sku" onclick="openModal()">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Product
+    </button>
+  </div>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <div class="tb-title" id="view-label">Overview</div>
+    <select class="tb-filter" id="f-status" onchange="render()"><option value="">All statuses</option><option>On Target</option><option>At Risk</option><option>Delayed</option><option>Planned</option><option>Complete</option></select>
+    <select class="tb-filter" id="f-mfg" onchange="render()"><option value="">All mfg types</option><option>In-house</option><option>Contract</option></select>
+    <button class="btn-primary" onclick="openModal()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Product</button>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+</div>
+<div class="confirm-mask" id="cnf-mask">
+  <div class="confirm-box">
+    <div class="confirm-icon"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+    <div class="confirm-title" id="cnf-title">Confirm</div>
+    <div class="confirm-msg" id="cnf-msg"></div>
+    <div class="confirm-btns">
+      <button class="cnf-cancel" onclick="closeCnf()">Cancel</button>
+      <button class="cnf-ok" id="cnf-ok">Delete</button>
+    </div>
+  </div>
+</div>
+<div class="modal-mask" id="modal-mask">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3 id="modal-title">Add Product</h3>
+      <button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="f-id">
+      <div class="fgrid">
+        <div class="frow"><label>Product name *</label><input type="text" id="f-name" placeholder="e.g. Water Purifier"></div>
+        <div class="frow"><label>Model / SKU</label><input type="text" id="f-model" placeholder="e.g. AquaPure Pro"></div>
+      </div>
+      <div class="fgrid">
+        <div class="frow"><label>Category</label>
+          <select id="f-cat"><option>Water Treatment</option><option>Kitchen Appliances</option><option>Home Appliances</option><option>Personal Care</option><option>Small Appliances</option><option>Other</option></select>
+        </div>
+        <div class="frow"><label>Owner</label><input type="text" id="f-owner" placeholder="Name"></div>
+      </div>
+      <div class="frow"><label>Manufacturing type</label>
+        <div class="mfg-row">
+          <div class="mfg-opt sel" id="mfg-ih" onclick="pickMfg('In-house')">
+            <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+            <div class="mo-lbl">In-house</div><div class="mo-sub">Own factory</div>
+          </div>
+          <div class="mfg-opt" id="mfg-ct" onclick="pickMfg('Contract')">
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+            <div class="mo-lbl">Contract</div><div class="mo-sub">3rd party</div>
+          </div>
+        </div>
+        <input type="hidden" id="f-mfg" value="In-house">
+      </div>
+      <div class="fgrid">
+        <div class="frow"><label>Soft launch date</label><input type="date" id="f-date"></div>
+        <div class="frow"><label>Status</label>
+          <div class="sts-row" id="sts-row">
+            <button class="sts-btn sp" data-v="Planned" onclick="pickSts('Planned')">Planned</button>
+            <button class="sts-btn" data-v="On Target" onclick="pickSts('On Target')">On Target</button>
+            <button class="sts-btn" data-v="At Risk" onclick="pickSts('At Risk')">At Risk</button>
+            <button class="sts-btn" data-v="Delayed" onclick="pickSts('Delayed')">Delayed</button>
+            <button class="sts-btn" data-v="Complete" onclick="pickSts('Complete')">Complete</button>
+          </div>
+          <input type="hidden" id="f-sts" value="Planned">
+        </div>
+      </div>
+      <div class="frow">
+        <label>Current stage: <span id="stg-lbl" style="color:var(--blue-fg);font-weight:700"></span></label>
+        <input type="range" id="f-stg" min="0" max="8" value="0" oninput="updStgLbl()" class="stg-range">
+      </div>
+      <div class="frow"><label>Remarks</label><textarea id="f-rem" rows="2" placeholder="Updates, blockers…"></textarea></div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn-cnl" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveProd()">Save</button>
+    </div>
+  </div>
+</div>
+<script>
+var ST=[{n:"Concept & Research",c:"#A78BFA"},{n:"Design & Engineering",c:"#60A5FA"},{n:"Tool Development",c:"#22D3EE"},{n:"RM & Vendor Readiness",c:"#FBBF24"},{n:"Prototyping & Testing",c:"#34D399"},{n:"Certifications",c:"#FB923C"},{n:"Manufacturing",c:"#94A3B8"},{n:"Marketing & Sales",c:"#F472B6"},{n:"Launch",c:"#818CF8"}];
+var DT=[
+  [{n:"Market research",o:"Marketing",d:"",s:"Pending"},{n:"Competitive benchmarking",o:"Product",d:"",s:"Pending"},{n:"Product concept & USP",o:"Product",d:"",s:"Pending"},{n:"Technology feasibility",o:"R&D",d:"",s:"Pending"},{n:"Target segment & price-band",o:"Marketing",d:"",s:"Pending"}],
+  [{n:"Product specifications",o:"R&D",d:"",s:"Pending"},{n:"Industrial design",o:"Design",d:"",s:"Pending"},{n:"PCB design & electronics spec",o:"Engineering",d:"",s:"Pending"},{n:"BOM finalisation",o:"Engineering",d:"",s:"Pending"},{n:"3D CAD models",o:"Design",d:"",s:"Pending"}],
+  [{n:"Tooling requirements identification",o:"Engineering",d:"",s:"Pending"},{n:"Tooling design approval",o:"Engineering",d:"",s:"Pending"},{n:"Mould fabrication",o:"Tooling",d:"",s:"Pending"},{n:"Jig & fixture fabrication",o:"Tooling",d:"",s:"Pending"},{n:"Tool trial & First Article Inspection",o:"QA",d:"",s:"Pending"},{n:"Tool correction & re-trial",o:"Tooling",d:"",s:"Pending"},{n:"Tool approval & handover",o:"QA",d:"",s:"Pending"}],
+  [{n:"RM list from BOM",o:"Engineering",d:"",s:"Pending"},{n:"Approved Vendor List (AVL)",o:"Operations",d:"",s:"Pending"},{n:"RM specification sheets",o:"QA",d:"",s:"Pending"},{n:"RM sample & incoming QC",o:"QA",d:"",s:"Pending"},{n:"RM approval — core",o:"QA",d:"",s:"Pending"},{n:"RM approval — electronics",o:"Engineering",d:"",s:"Pending"},{n:"RM approval — packaging",o:"Design",d:"",s:"Pending"},{n:"Bulk RM order for pilot",o:"Operations",d:"",s:"Pending"},{n:"Bulk RM delivery",o:"QA",d:"",s:"Pending"},{n:"CM qualification",o:"Operations",d:"",s:"Pending"},{n:"Vendor audit",o:"QA",d:"",s:"Pending"},{n:"Supplier agreements",o:"Operations",d:"",s:"Pending"},{n:"Sub-vendor onboarding",o:"Operations",d:"",s:"Pending"},{n:"Vendor PRR",o:"Operations",d:"",s:"Pending"},{n:"Vendor QC & SOPs",o:"QA",d:"",s:"Pending"},{n:"Logistics finalisation",o:"Operations",d:"",s:"Pending"},{n:"RM storage & traceability",o:"Operations",d:"",s:"Pending"}],
+  [{n:"Alpha prototype (3 units)",o:"R&D",d:"",s:"Pending"},{n:"Internal quality testing",o:"QA",d:"",s:"Pending"},{n:"User trials & feedback",o:"Product",d:"",s:"Pending"},{n:"Design refinement",o:"Design",d:"",s:"Pending"},{n:"Beta prototype (10 units)",o:"R&D",d:"",s:"Pending"},{n:"Stress & durability testing",o:"QA",d:"",s:"Pending"},{n:"Final validation sign-off",o:"QA",d:"",s:"Pending"}],
+  [{n:"Certification plan",o:"Legal",d:"",s:"Pending"},{n:"BIS / IS primary certification",o:"Legal",d:"",s:"Pending"},{n:"Category certifications",o:"Legal",d:"",s:"Pending"},{n:"BEE energy rating",o:"Legal",d:"",s:"Pending"},{n:"Regulatory mark & approval",o:"Legal",d:"",s:"Pending"}],
+  [{n:"Packaging artwork",o:"Design",d:"",s:"Pending"},{n:"Pilot production run (100 units)",o:"Operations",d:"",s:"Pending"},{n:"Pilot QC inspection",o:"QA",d:"",s:"Pending"},{n:"Production QC & SOPs",o:"QA",d:"",s:"Pending"},{n:"Mass production kick-off",o:"Operations",d:"",s:"Pending"},{n:"Finished goods QC",o:"QA",d:"",s:"Pending"},{n:"Initial inventory build",o:"Operations",d:"",s:"Pending"}],
+  [{n:"Brand name, logo & guidelines",o:"Marketing",d:"",s:"Pending"},{n:"Packaging artwork & label copy",o:"Design",d:"",s:"Pending"},{n:"Product website & landing page",o:"Marketing",d:"",s:"Pending"},{n:"Photo & video shoot",o:"Marketing",d:"",s:"Pending"},{n:"Digital ad creatives",o:"Marketing",d:"",s:"Pending"},{n:"Influencer seeding plan",o:"Marketing",d:"",s:"Pending"},{n:"Pre-launch email campaign",o:"Marketing",d:"",s:"Pending"},{n:"Pricing & margin structure",o:"Finance",d:"",s:"Pending"},{n:"E-commerce listings",o:"Sales",d:"",s:"Pending"},{n:"Retail channel onboarding",o:"Sales",d:"",s:"Pending"},{n:"Service centre & AMC plan",o:"Service",d:"",s:"Pending"},{n:"Sales team training",o:"Sales",d:"",s:"Pending"},{n:"Warranty & after-sales docs",o:"Service",d:"",s:"Pending"}],
+  [{n:"Soft launch — beta (50 units)",o:"Product",d:"",s:"Pending"},{n:"Press release & media",o:"Marketing",d:"",s:"Pending"},{n:"Official public launch",o:"All Teams",d:"",s:"Pending"},{n:"Launch-day monitoring",o:"Marketing",d:"",s:"Pending"},{n:"Customer feedback — Week 2",o:"Product",d:"",s:"Pending"},{n:"30-day review",o:"All Teams",d:"",s:"Pending"},{n:"Restock & scale-up",o:"Operations",d:"",s:"Pending"}]
+];
+function ct(si){return DT[si].map(function(t){return{n:t.n,o:t.o,d:"",s:"Pending"};});}
+function cd(si){return DT[si].map(function(t){return{n:t.n,o:t.o,d:"",s:"Done"};});}
+var prods=[
+  {id:1,name:"Water Purifier",model:"AquaPure Pro 10L",cat:"Water Treatment",mfg:"In-house",launch:"2025-09-15",status:"At Risk",owner:"Priya Sharma",remarks:"BIS certification filed; tool trial requires rework. RO membrane RM approval delayed 2 weeks.",tasks:[
+    [{n:"Market research",o:"Marketing",d:"2025-01-15",s:"Done"},{n:"Competitive benchmarking",o:"Product",d:"2025-01-28",s:"Done"},{n:"Product concept & USP",o:"Product",d:"2025-02-05",s:"Done"},{n:"Technology feasibility",o:"R&D",d:"2025-02-12",s:"Done"},{n:"Segment & price-band",o:"Marketing",d:"2025-02-15",s:"Done"}],
+    [{n:"Product specifications",o:"R&D",d:"2025-02-28",s:"Done"},{n:"Industrial design",o:"Design",d:"2025-03-10",s:"Done"},{n:"PCB design",o:"Engineering",d:"2025-03-20",s:"Done"},{n:"BOM finalisation",o:"Engineering",d:"2025-03-25",s:"Done"},{n:"3D CAD models",o:"Design",d:"2025-04-01",s:"Done"}],
+    [{n:"Tooling requirements",o:"Engineering",d:"2025-03-15",s:"Done"},{n:"Tooling design approval",o:"Engineering",d:"2025-03-30",s:"Done"},{n:"Mould fabrication",o:"Tooling",d:"2025-04-20",s:"Done"},{n:"Jig & fixture fabrication",o:"Tooling",d:"2025-04-30",s:"Done"},{n:"Tool trial & FAI",o:"QA",d:"2025-05-10",s:"Done"},{n:"Tool correction",o:"Tooling",d:"2025-05-20",s:"Done"},{n:"Tool approval",o:"QA",d:"2025-05-25",s:"Done"}],
+    [{n:"RM list from BOM",o:"Engineering",d:"2025-03-20",s:"Done"},{n:"AVL creation",o:"Operations",d:"2025-03-30",s:"Done"},{n:"RM specification sheets",o:"QA",d:"2025-04-05",s:"Done"},{n:"RM sample QC",o:"QA",d:"2025-04-20",s:"Done"},{n:"RM approval core",o:"QA",d:"2025-04-30",s:"Done"},{n:"RM approval electronics",o:"Engineering",d:"2025-04-30",s:"Done"},{n:"RM approval packaging",o:"Design",d:"2025-05-05",s:"Done"},{n:"Bulk RM order",o:"Operations",d:"2025-05-15",s:"Done"},{n:"Bulk RM delivery",o:"QA",d:"2025-06-01",s:"Done"},{n:"CM qualification",o:"Operations",d:"2025-04-15",s:"Done"},{n:"Vendor audit",o:"QA",d:"2025-04-25",s:"Done"},{n:"Supplier agreements",o:"Operations",d:"2025-05-01",s:"Done"},{n:"Sub-vendor onboarding",o:"Operations",d:"2025-05-10",s:"Done"},{n:"Vendor PRR",o:"Operations",d:"2025-06-05",s:"Done"},{n:"Vendor QC & SOPs",o:"QA",d:"2025-06-10",s:"Done"},{n:"Logistics finalisation",o:"Operations",d:"2025-06-15",s:"Done"},{n:"RM storage system",o:"Operations",d:"2025-06-01",s:"Done"}],
+    [{n:"Alpha prototype",o:"R&D",d:"2025-06-15",s:"Done"},{n:"Internal quality testing",o:"QA",d:"2025-06-25",s:"Done"},{n:"User trials",o:"Product",d:"2025-07-05",s:"Done"},{n:"Design refinement",o:"Design",d:"2025-07-15",s:"In Progress"},{n:"Beta prototype",o:"R&D",d:"2025-07-30",s:"In Progress"},{n:"Stress testing",o:"QA",d:"2025-08-15",s:"Pending"},{n:"Final validation",o:"QA",d:"2025-08-20",s:"Pending"}],
+    [{n:"BIS certification",o:"Legal",d:"2025-07-10",s:"In Progress"},{n:"NSF certification",o:"Legal",d:"2025-07-25",s:"Pending"},{n:"CE & RoHS",o:"Engineering",d:"2025-07-30",s:"Pending"},{n:"BEE rating",o:"Legal",d:"2025-08-05",s:"Pending"},{n:"ISI mark approval",o:"Legal",d:"2025-08-15",s:"Pending"}],
+    [{n:"Packaging artwork",o:"Design",d:"2025-07-20",s:"Pending"},{n:"Pilot production run",o:"Operations",d:"2025-08-01",s:"Pending"},{n:"Pilot QC inspection",o:"QA",d:"2025-08-07",s:"Pending"},{n:"Production QC & SOPs",o:"QA",d:"2025-08-10",s:"Pending"},{n:"Mass production",o:"Operations",d:"2025-08-20",s:"Pending"},{n:"Finished goods QC",o:"QA",d:"2025-09-01",s:"Pending"},{n:"Inventory build",o:"Operations",d:"2025-09-08",s:"Pending"}],
+    [{n:"Brand & guidelines",o:"Marketing",d:"2025-06-01",s:"Done"},{n:"Packaging & label copy",o:"Design",d:"2025-07-10",s:"In Progress"},{n:"Website & landing page",o:"Marketing",d:"2025-07-20",s:"Pending"},{n:"Photo & video shoot",o:"Marketing",d:"2025-07-25",s:"Pending"},{n:"Digital ad creatives",o:"Marketing",d:"2025-08-01",s:"Pending"},{n:"Influencer seeding",o:"Marketing",d:"2025-08-05",s:"Pending"},{n:"Email campaign",o:"Marketing",d:"2025-08-10",s:"Pending"},{n:"Pricing & margin",o:"Finance",d:"2025-07-01",s:"In Progress"},{n:"E-commerce listings",o:"Sales",d:"2025-08-01",s:"Pending"},{n:"Retail onboarding",o:"Sales",d:"2025-08-05",s:"Pending"},{n:"Service centre & AMC",o:"Service",d:"2025-08-10",s:"Pending"},{n:"Sales training",o:"Sales",d:"2025-08-12",s:"Pending"},{n:"Warranty docs",o:"Service",d:"2025-08-10",s:"Pending"}],
+    [{n:"Soft launch beta",o:"Product",d:"2025-08-20",s:"Pending"},{n:"Press release",o:"Marketing",d:"2025-09-01",s:"Pending"},{n:"Official launch",o:"All Teams",d:"2025-09-15",s:"Pending"},{n:"Launch monitoring",o:"Marketing",d:"2025-09-15",s:"Pending"},{n:"Customer feedback",o:"Product",d:"2025-09-30",s:"Pending"},{n:"30-day review",o:"All Teams",d:"2025-10-15",s:"Pending"},{n:"Restock & scale-up",o:"Operations",d:"2025-10-20",s:"Pending"}]
+  ]},
+  {id:2,name:"Mixer Grinder",model:"PowerMix Pro 750W",cat:"Kitchen Appliances",mfg:"Contract",launch:"2025-11-01",status:"On Target",owner:"Rahul Mehta",remarks:"Tooling orders placed. First article samples expected in 3 weeks.",tasks:[cd(0),cd(1),ct(2),ct(3),ct(4),ct(5),ct(6),ct(7),ct(8)]},
+  {id:3,name:"Air Purifier",model:"BreathEasy HEPA 500",cat:"Home Appliances",mfg:"In-house",launch:"2026-01-15",status:"On Target",owner:"Ananya Singh",remarks:"PCB design in progress. Motor selection between 2 vendors.",tasks:[cd(0),ct(1),ct(2),ct(3),ct(4),ct(5),ct(6),ct(7),ct(8)]},
+  {id:4,name:"Water Softener",model:"SoftFlow WS-200",cat:"Water Treatment",mfg:"Contract",launch:"2026-03-01",status:"Planned",owner:"Vikram Patel",remarks:"Market research underway.",tasks:[ct(0),ct(1),ct(2),ct(3),ct(4),ct(5),ct(6),ct(7),ct(8)]}
+];
+var nid=5,view="overview",selId=null,exp={};
+var CAT_C={"Water Treatment":"#22C55E","Kitchen Appliances":"#FBBF24","Home Appliances":"#3B82F6","Personal Care":"#F472B6","Small Appliances":"#22D3EE","Other":"#94A3B8"};
+var IND_C=["#334155","#60A5FA","#22C55E","#FBBF24","#EF4444"];
+
+function totalPct(p){var t=0,d=0;p.tasks.forEach(function(sg){sg.forEach(function(tk){t++;if(tk.s==="Done")d++;});});return t?Math.round(d/t*100):0;}
+function stagePct(p,si){var ts=p.tasks[si];if(!ts||!ts.length)return 0;return Math.round(ts.filter(function(t){return t.s==="Done";}).length/ts.length*100);}
+function stageSt(p,si){var ts=p.tasks[si]||[];if(!ts.length)return 0;var d=ts.filter(function(t){return t.s==="Done";}).length,ip=ts.filter(function(t){return t.s==="In Progress";}).length,rk=ts.filter(function(t){return t.s==="At Risk";}).length,dl=ts.filter(function(t){return t.s==="Delayed";}).length;if(d===ts.length)return 2;if(dl>0)return 4;if(rk>0)return 3;if(ip>0||d>0)return 1;return 0;}
+function pCol(p){return{Delayed:"var(--red-fg)","At Risk":"var(--amber-fg)",Complete:"var(--green-fg)"}[p.status]||"var(--blue-fg)";}
+function sCls(s){return{"On Target":"b-on","At Risk":"b-risk","Delayed":"b-delayed","Planned":"b-planned","Complete":"b-complete"}[s]||"b-planned";}
+function tCls(s){return{"Done":"ts-done","In Progress":"ts-prog","Pending":"ts-pend","At Risk":"ts-risk","Delayed":"ts-del"}[s]||"ts-pend";}
+function dTo(d){if(!d)return null;return Math.round((new Date(d+"T00:00:00")-new Date())/86400000);}
+function fmD(d){if(!d)return"—";return new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"2-digit"});}
+function esc(s){return(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");}
+function gF(){var fs=document.getElementById("f-status").value,fm=document.getElementById("f-mfg").value;return prods.filter(function(p){return(!fs||p.status===fs)&&(!fm||p.mfg===fm);});}
+function gP(id){return prods.find(function(p){return p.id===id;});}
+
+function kpiHTML(){var list=gF(),on=list.filter(function(p){return p.status==="On Target";}).length,rk=list.filter(function(p){return p.status==="At Risk";}).length,dl=list.filter(function(p){return p.status==="Delayed";}).length,av=list.length?Math.round(list.reduce(function(a,p){return a+totalPct(p);},0)/list.length):0,da=list.map(function(p){return dTo(p.launch);}).filter(function(d){return d!==null&&d>0;}),nx=da.length?Math.min.apply(null,da):null;return'<div class="kpi-row">'+kc(list.length,"Total SKUs","var(--tx)","c-grey")+kc(on,"On Target","var(--green-fg)","c-green")+kc(rk,"At Risk","var(--amber-fg)","c-amber")+kc(dl,"Delayed","var(--red-fg)","c-red")+kc(av+"%","Avg Progress","var(--blue-fg)","c-blue")+kc(nx!==null?nx+"d":"—","Next Launch","var(--purple-fg)","c-purple")+'</div>';}
+function kc(v,l,c,cls){return'<div class="kpi-card '+cls+'"><div class="kpi-label">'+l+'</div><div class="kpi-value" style="color:'+c+'">'+v+'</div></div>';}
+
+function cardHTML(p){var pct=totalPct(p),col=pCol(p),d=dTo(p.launch),dL=d===null?"No date":d<0?Math.abs(d)+"d over":d===0?"Today":d+"d",dC=d!==null&&d<0?"var(--red-fg)":d!==null&&d<30?"var(--amber-fg)":"var(--t3)";var dots=ST.map(function(sg,i){var sc=stageSt(p,i);return'<div class="pip-dot" style="background:'+IND_C[sc]+';color:'+(sc===0?"var(--t3)":"#fff")+'" title="'+sg.n+'">'+(i+1)+'</div>'+(i<8?'<div class="pip-line" style="background:'+(sc===2?sg.c:"var(--bd)")+'"></div>':"");}).join("");return'<div class="p-card'+(selId===p.id?" selected":"")+'" onclick="selProd('+p.id+')" tabindex="0"><div class="pc-head"><div><div class="pc-name">'+p.name+'</div><div class="pc-model">'+p.model+'</div></div><div class="pc-badges"><span class="badge '+sCls(p.status)+'">'+p.status+'</span><span class="badge '+(p.mfg==="In-house"?"b-inhouse":"b-contract")+'">'+p.mfg+'</span></div></div><div class="pc-meta"><div class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'+fmD(p.launch)+'</div><div class="mi" style="color:'+dC+'"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'+dL+'</div><div class="mi"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'+p.owner+'</div></div><div class="pc-prog"><div class="prog-labels"><span>Progress</span><span style="font-weight:700;color:'+col+'">'+pct+'%</span></div><div class="prog-track"><div class="prog-bar" style="width:'+pct+'%;background:'+col+'"></div></div></div><div class="stage-pip">'+dots+'</div></div>';}
+
+function detailHTML(p){
+  var pct=totalPct(p),col=pCol(p),d=dTo(p.launch),dL=d===null?"—":d<0?Math.abs(d)+"d overdue":d===0?"Today":d+"d left",dC=d!==null&&d<0?"var(--red-fg)":d!==null&&d<30?"var(--amber-fg)":"var(--blue-fg)";
+  var tT=0,tD=0,tI=0,tR=0;p.tasks.forEach(function(sg){sg.forEach(function(t){tT++;if(t.s==="Done")tD++;else if(t.s==="In Progress")tI++;else if(t.s==="At Risk"||t.s==="Delayed")tR++;});});
+  var dS=ST.filter(function(_,i){return stageSt(p,i)===2;}).length;
+  var nav='<div class="back-row"><button class="back-btn" onclick="selProd('+p.id+')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>All SKUs</button><span class="bc-sep">›</span><span class="bc-current">'+p.name+'</span><span class="bc-model">'+p.model+'</span></div>';
+  var hero='<div class="hero"><div class="hero-top"><div><div class="hero-name">'+p.name+'</div><div class="hero-meta"><span class="badge '+sCls(p.status)+'">'+p.status+'</span><span class="badge '+(p.mfg==="In-house"?"b-inhouse":"b-contract")+'">'+p.mfg+'</span><span style="font-size:10px;color:var(--t3)">'+p.cat+'</span><span style="font-size:10px;color:var(--t3)">Owner: '+p.owner+'</span><span style="font-size:10px;color:'+dC+'">Launch: <b>'+fmD(p.launch)+'</b> ('+dL+')</span></div></div><div class="hero-actions"><button class="btn-ghost" onclick="openModal('+p.id+')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit</button><button class="btn-danger" onclick="cnfDelProd('+p.id+')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>Remove</button></div></div><div class="hero-prog-labels"><span style="font-weight:600">Overall completion</span><span style="font-weight:800;font-size:14px;color:'+col+'">'+pct+'%</span></div><div class="hero-prog-track"><div id="hpb" class="hero-prog-bar" style="width:'+pct+'%;background:'+col+'"></div></div></div>';
+  var kpis='<div class="detail-kpis">'+dk("id=\"dk0\"",pct+"%","Completion",col)+dk("id=\"dk1\"",dS+"/9","Stages done","var(--tx)")+dk("id=\"dk2\"",tD+"/"+tT,"Tasks done","var(--green-fg)")+dk("id=\"dk3\"",tI,"In Progress","var(--blue-fg)")+dk("id=\"dk4\"",tR,tR>0?"At Risk/Delayed":"All on track",tR>0?"var(--red-fg)":"var(--green-fg)")+'</div>';
+  var ov='<div class="stages-ov" id="stg-ov">'+ST.map(function(sg,i){var sc=stageSt(p,i),sp=stagePct(p,i),ic=IND_C[sc];return'<div class="stg-ov" onclick="togStg('+p.id+','+i+')" title="'+sg.n+'"><div class="stg-ov-num" style="background:'+ic+';color:'+(sc===0?"var(--t3)":"#fff")+'">'+(i+1)+'</div><div class="stg-ov-n">'+sg.n.split(" ")[0]+'</div><div class="stg-ov-pct" style="color:'+ic+'">'+sp+'%</div></div>';}).join("")+'</div>';
+  var note='<div style="background:var(--s1);border:1px solid var(--bd);border-left:3px solid '+col+';border-radius:0 var(--r) var(--r) 0;padding:10px 13px;font-size:11px;color:var(--t2);line-height:1.6;margin-bottom:12px">'+esc(p.remarks||"No remarks.")+'</div>';
+  var acc=ST.map(function(sg,i){var sc=stageSt(p,i),sp=stagePct(p,i),ts=p.tasks[i]||[],dn=ts.filter(function(t){return t.s==="Done";}).length,open=exp[p.id+"-"+i],ic=IND_C[sc];return'<div class="stage-block" id="sb-'+p.id+'-'+i+'"><div class="stage-hdr" onclick="togStg('+p.id+','+i+')"><div class="stage-dot" style="background:'+ic+'"></div><span class="stage-title">'+sg.n+'</span><div class="stage-right"><span class="stage-count">'+dn+'/'+ts.length+'</span><div class="stg-mini-track"><div class="stg-mini-bar" style="width:'+sp+'%;background:'+sg.c+'"></div></div><span class="stage-pct" style="color:'+sg.c+'">'+sp+'%</span><div class="stage-chev'+(open?" open":"")+'" id="chev-'+p.id+'-'+i+'"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div></div><div class="stage-body" id="stgb-'+p.id+'-'+i+'" style="'+(open?"":"display:none")+'">'+(open?tbHTML(p.id,i):"")+'</div></div>';}).join("");
+  return'<div class="detail-wrap">'+nav+hero+kpis+ov+note+'<div class="sec-label">Stage tracker — expand any stage to view & edit tasks</div>'+acc+'</div>';
+}
+function dk(extra,v,l,c){return'<div class="dkpi" '+extra+'><div class="dkpi-l">'+l+'</div><div class="dkpi-v" style="color:'+c+'">'+v+'</div></div>';}
+
+function tbHTML(pid,si){var p=gP(pid);if(!p)return"";var ts=p.tasks[si]||[];var rows=ts.map(function(t,ti){var od=t.d&&t.s!=="Done"&&new Date(t.d+"T00:00:00")<new Date();return'<div class="task-row" data-pid="'+pid+'" data-si="'+si+'" data-ti="'+ti+'"><input class="t-inp" value="'+esc(t.n)+'" placeholder="Task" oninput="tFld(this,\'n\')"><input class="t-inp" value="'+esc(t.o)+'" placeholder="Owner" oninput="tFld(this,\'o\')" style="font-size:9px"><input type="date" class="t-date" value="'+esc(t.d||"")+'" style="color:'+(od?"var(--red-fg)":"var(--t2)")+'" onchange="tDate(this)"><select class="t-sel '+tCls(t.s)+'" onchange="tSts(this)">'+['Done','In Progress','Pending','At Risk','Delayed'].map(function(o){return'<option value="'+o+'"'+(o===t.s?' selected':'')+'>'+o+'</option>';}).join('')+'</select><button class="t-del-btn" onclick="tDel(this)" title="Delete task"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>';}).join("");return'<div class="task-head"><span>Task</span><span>Owner</span><span>Due date</span><span>Status</span><span></span></div>'+rows+'<div class="task-add-row"><button class="task-add-btn" onclick="tAdd('+pid+','+si+')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add task</button></div>';}
+
+function gc(el){var r=el.closest("[data-pid]");if(!r)return null;return{pid:+r.dataset.pid,si:+r.dataset.si,ti:+r.dataset.ti};}
+function tFld(el,f){var c=gc(el);if(!c)return;gP(c.pid).tasks[c.si][c.ti][f]=el.value;}
+function tDate(el){var c=gc(el);if(!c)return;var p=gP(c.pid);p.tasks[c.si][c.ti].d=el.value;var t=p.tasks[c.si][c.ti];var od=t.d&&t.s!=="Done"&&new Date(t.d+"T00:00:00")<new Date();el.style.color=od?"var(--red-fg)":"var(--t2)";}
+function tSts(el){var c=gc(el);if(!c)return;var p=gP(c.pid);p.tasks[c.si][c.ti].s=el.value;el.className="t-sel "+tCls(el.value);var t=p.tasks[c.si][c.ti];var di=el.closest(".task-row").querySelector(".t-date");if(di){var od=t.d&&t.s!=="Done"&&new Date(t.d+"T00:00:00")<new Date();di.style.color=od?"var(--red-fg)":"var(--t2)";}liveRefresh(c.pid);}
+function tDel(el){var c=gc(el);if(!c)return;var nm=gP(c.pid).tasks[c.si][c.ti].n||"this task";showCnf("Delete task","Delete \""+nm+"\"? This cannot be undone.",function(){var p=gP(c.pid);p.tasks[c.si].splice(c.ti,1);var b=document.getElementById("stgb-"+c.pid+"-"+c.si);if(b)b.innerHTML=tbHTML(c.pid,c.si);liveRefresh(c.pid);});}
+function tAdd(pid,si){var p=gP(pid);p.tasks[si].push({n:"New task",o:"",d:"",s:"Pending"});var b=document.getElementById("stgb-"+pid+"-"+si);if(b)b.innerHTML=tbHTML(pid,si);liveRefresh(pid);}
+
+function liveRefresh(pid){
+  var p=gP(pid);if(!p)return;
+  var pct=totalPct(p),col=pCol(p);
+  var tT=0,tD=0,tI=0,tR=0;p.tasks.forEach(function(sg){sg.forEach(function(t){tT++;if(t.s==="Done")tD++;else if(t.s==="In Progress")tI++;else if(t.s==="At Risk"||t.s==="Delayed")tR++;});});
+  var dS=ST.filter(function(_,i){return stageSt(p,i)===2;}).length;
+  var hpb=document.getElementById("hpb");if(hpb){hpb.style.width=pct+"%";hpb.style.background=col;}
+  function sv(id,v,c){var el=document.getElementById(id);if(el){el.querySelector(".dkpi-v").textContent=v;if(c)el.querySelector(".dkpi-v").style.color=c;}}
+  sv("dk0",pct+"%",col);sv("dk1",dS+"/9",null);sv("dk2",tD+"/"+tT,null);sv("dk3",tI,null);sv("dk4",tR>0?tR:"All on track",tR>0?"var(--red-fg)":"var(--green-fg)");
+  ST.forEach(function(_,i){
+    var bl=document.getElementById("sb-"+pid+"-"+i);if(!bl)return;
+    var sc=stageSt(p,i),sp=stagePct(p,i),ts=p.tasks[i]||[],dn=ts.filter(function(t){return t.s==="Done";}).length;
+    var dot=bl.querySelector(".stage-dot");if(dot)dot.style.background=IND_C[sc];
+    var cnt=bl.querySelector(".stage-count");if(cnt)cnt.textContent=dn+"/"+ts.length;
+    var mf=bl.querySelector(".stg-mini-bar");if(mf)mf.style.width=sp+"%";
+    var pe=bl.querySelector(".stage-pct");if(pe){pe.textContent=sp+"%";}
+  });
+  var ov=document.getElementById("stg-ov");if(ov){var dots=ov.querySelectorAll(".stg-ov");dots.forEach(function(el,i){var sc=stageSt(p,i),sp=stagePct(p,i),ic=IND_C[sc];var nm=el.querySelector(".stg-ov-num");if(nm){nm.style.background=ic;nm.style.color=sc===0?"var(--t3)":"#fff";}var pe=el.querySelector(".stg-ov-pct");if(pe){pe.textContent=sp+"%";pe.style.color=ic;}});}
+  renderSidebar();
+}
+
+function togStg(pid,si){var key=pid+"-"+si;exp[key]=!exp[key];var chev=document.getElementById("chev-"+pid+"-"+si);if(chev)chev.className="stage-chev"+(exp[key]?" open":"");var body=document.getElementById("stgb-"+pid+"-"+si);if(!body)return;if(exp[key]){body.style.display="";body.innerHTML=tbHTML(pid,si);}else body.style.display="none";}
+function selProd(id){if(selId===id){selId=null;}else{selId=id;var p=gP(id);if(p)ST.forEach(function(_,i){var k=id+"-"+i;if(exp[k]===undefined){var sc=stageSt(p,i);exp[k]=(sc===1||sc===3);}});}render();}
+
+var cnfCb=null;
+function showCnf(title,msg,cb){document.getElementById("cnf-title").textContent=title;document.getElementById("cnf-msg").textContent=msg;cnfCb=cb;document.getElementById("cnf-mask").classList.add("show");}
+function closeCnf(){document.getElementById("cnf-mask").classList.remove("show");cnfCb=null;}
+document.getElementById("cnf-ok").addEventListener("click",function(){if(cnfCb)cnfCb();closeCnf();});
+function cnfDelProd(id){var p=gP(id);showCnf("Remove product","Remove \""+( p?p.name:"this product")+"\" and all its data? This cannot be undone.",function(){prods=prods.filter(function(x){return x.id!==id;});if(selId===id)selId=null;render();});}
+
+function renderOverview(){var list=gF(),p=selId?gP(selId):null,html="";if(p){html=detailHTML(p);}else{html=kpiHTML()+(list.length?'<div class="cards-grid">'+list.map(cardHTML).join("")+'</div>':"<div class='empty'>No products match filter.</div>");}document.getElementById("content").innerHTML=html;}
+function renderPipeline(){var list=gF().slice().sort(function(a,b){return new Date(a.launch||"2099")-new Date(b.launch||"2099");});var html=kpiHTML();html+='<div class="table-wrap"><table class="data-tbl"><thead><tr><th>Product</th><th>Category</th><th>Mfg</th><th>Stage</th><th>Launch</th><th>Progress</th><th>Status</th></tr></thead><tbody>'+list.map(function(pr){var pct=totalPct(pr),col=pCol(pr),d=dTo(pr.launch),dc=d!==null&&d<0?"var(--red-fg)":d!==null&&d<30?"var(--amber-fg)":"var(--t2)";var cs=ST.findIndex(function(_,i){return stageSt(pr,i)===1;});if(cs<0)cs=ST.reduce(function(a,_,i){return stageSt(pr,i)===2?i:a;},-1);return'<tr class="'+(selId===pr.id?"hl":"")+'" onclick="selProd('+pr.id+')"><td><div style="font-weight:700;font-size:12px">'+pr.name+'</div><div style="font-size:9px;color:var(--t3)">'+pr.model+'</div></td><td style="font-size:11px;color:var(--t2)">'+pr.cat+'</td><td><span class="badge '+(pr.mfg==="In-house"?"b-inhouse":"b-contract")+'">'+pr.mfg+'</span></td><td style="font-size:10px;color:var(--t2)">'+(cs>=0?ST[cs].n:"—")+'</td><td style="font-weight:700;font-size:11px;color:'+dc+'">'+fmD(pr.launch)+'</td><td><div style="display:flex;align-items:center;gap:7px"><div style="width:70px;height:4px;background:var(--bd);border-radius:2px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+col+';border-radius:2px"></div></div><span style="font-size:10px;font-weight:800;color:'+col+'">'+pct+'%</span></div></td><td><span class="badge '+sCls(pr.status)+'">'+pr.status+'</span></td></tr>';}).join("")+'</tbody></table></div>';document.getElementById("content").innerHTML=html;}
+function renderAnalytics(){var list=prods,html=kpiHTML(),sc={"On Target":0,"At Risk":0,"Delayed":0,"Planned":0,"Complete":0};list.forEach(function(p){sc[p.status]=(sc[p.status]||0)+1;});var scc={"On Target":"var(--green-fg)","At Risk":"var(--amber-fg)","Delayed":"var(--red-fg)","Planned":"var(--t2)","Complete":"var(--purple-fg)"};var sb=Object.entries(sc).filter(function(e){return e[1]>0;}).map(function(e){return br(e[0],Math.round(e[1]/list.length*100),scc[e[0]],e[1]);}).join("");var stb=ST.map(function(sg,si){var tot=list.reduce(function(a,p){return a+(p.tasks[si]?p.tasks[si].length:0);},0),dn=list.reduce(function(a,p){return a+(p.tasks[si]?p.tasks[si].filter(function(t){return t.s==="Done";}).length:0);},0),pct=tot?Math.round(dn/tot*100):0;return br(sg.n,pct,sg.c,pct+"%");}).join("");var skb=list.map(function(p){return br(p.name,totalPct(p),pCol(p),totalPct(p)+"%");}).join("");var srt=list.slice().sort(function(a,b){return new Date(a.launch||"2099")-new Date(b.launch||"2099");}),mn=new Date("2025-01-01"),mx=new Date("2026-06-01"),span=mx-mn,tp=Math.min(100,Math.max(0,Math.round((new Date()-mn)/span*100)));var gr=srt.map(function(p){var ld=p.launch?new Date(p.launch+"T00:00:00"):null,wp=ld?Math.min(100,Math.round((ld-mn)/span*100)):8;return'<div class="g-row"><div class="g-lbl" title="'+p.name+'">'+p.name+'</div><div class="g-track"><div class="g-bar" style="width:'+wp+'%;background:'+pCol(p)+'">'+p.model+'</div><div class="g-today" style="left:'+tp+'%"></div></div></div>';}).join("");var ih=list.filter(function(p){return p.mfg==="In-house";}).length,ctm=list.length-ih;html+='<div class="an-grid"><div class="an-card"><div class="an-title">Status distribution</div>'+sb+'</div><div class="an-card"><div class="an-title">Stage completion — all SKUs</div>'+stb+'</div></div><div class="an-card full" style="margin-bottom:10px"><div class="an-title">Launch timeline &nbsp;<span style="font-size:9px;color:var(--red-fg)">▏ Today</span></div><div class="g-axis"><span>Jan\'25</span><span>Apr\'25</span><span>Jul\'25</span><span>Oct\'25</span><span>Jan\'26</span><span>Apr\'26</span></div>'+gr+'</div><div class="an-grid"><div class="an-card"><div class="an-title">Per-SKU progress</div>'+skb+'</div><div class="an-card"><div class="an-title">Manufacturing split</div>'+br("In-house",Math.round(ih/list.length*100),"var(--green-fg)",ih+" SKU")+br("Contract",Math.round(ctm/list.length*100),"var(--blue-fg)",ctm+" SKU")+'</div></div>';document.getElementById("content").innerHTML=html;}
+function br(lbl,pct,col,val){return'<div class="brow"><div class="blabel" title="'+lbl+'">'+lbl+'</div><div class="btrack"><div class="bfill" style="width:'+pct+'%;background:'+col+'"></div></div><div class="bval">'+val+'</div></div>';}
+
+function pickMfg(v){document.getElementById("f-mfg").value=v;document.getElementById("mfg-ih").className="mfg-opt"+(v==="In-house"?" sel":"");document.getElementById("mfg-ct").className="mfg-opt"+(v==="Contract"?" sel":"");}
+function pickSts(v){document.getElementById("f-sts").value=v;var m={"Planned":"sp","On Target":"so","At Risk":"sr","Delayed":"sd","Complete":"sc"};document.querySelectorAll("#sts-row .sts-btn").forEach(function(b){b.className="sts-btn"+(b.dataset.v===v?" "+m[v]:"");});}
+function updStgLbl(){var v=+document.getElementById("f-stg").value;document.getElementById("stg-lbl").textContent="Stage "+(v+1)+": "+ST[v].n;}
+function openModal(eid){var today=new Date().toISOString().split("T")[0];document.getElementById("modal-title").textContent=eid?"Edit Product":"Add Product";document.getElementById("f-id").value=eid||"";if(eid){var p=gP(eid);if(!p)return;document.getElementById("f-name").value=p.name;document.getElementById("f-model").value=p.model;document.getElementById("f-cat").value=p.cat;document.getElementById("f-owner").value=p.owner||"";document.getElementById("f-date").value=p.launch||today;document.getElementById("f-stg").value=0;document.getElementById("f-rem").value=p.remarks||"";pickMfg(p.mfg||"In-house");pickSts(p.status||"Planned");}else{["f-name","f-model","f-owner","f-rem"].forEach(function(id){document.getElementById(id).value="";});document.getElementById("f-cat").value="Water Treatment";document.getElementById("f-date").value=today;document.getElementById("f-stg").value=0;pickMfg("In-house");pickSts("Planned");}updStgLbl();document.getElementById("modal-mask").classList.add("show");setTimeout(function(){document.getElementById("f-name").focus();},60);}
+function closeModal(){document.getElementById("modal-mask").classList.remove("show");}
+function saveProd(){var nm=(document.getElementById("f-name").value||"").trim();if(!nm){document.getElementById("f-name").style.borderColor="var(--red)";return;}document.getElementById("f-name").style.borderColor="";var eid=+document.getElementById("f-id").value||0;var obj={name:nm,model:(document.getElementById("f-model").value||"").trim()||nm,cat:document.getElementById("f-cat").value,mfg:document.getElementById("f-mfg").value||"In-house",launch:document.getElementById("f-date").value,owner:(document.getElementById("f-owner").value||"").trim(),status:document.getElementById("f-sts").value||"Planned",remarks:(document.getElementById("f-rem").value||"").trim()};if(eid){var idx=prods.findIndex(function(x){return x.id===eid;});if(idx>=0){obj.id=eid;obj.tasks=prods[idx].tasks;prods[idx]=obj;}}else{obj.id=nid++;obj.tasks=ST.map(function(_,i){return ct(i);});prods.push(obj);}closeModal();render();}
+
+function renderSidebar(){document.getElementById("sb-skus").innerHTML=prods.map(function(p){var c=CAT_C[p.cat]||"#94A3B8";return'<div class="sb-sku'+(selId===p.id?" active":"")+'" onclick="selProd('+p.id+')"><div class="sb-sku-dot" style="background:'+c+'"></div><div class="sb-sku-name">'+p.name+'</div><span class="sb-sku-pct '+sCls(p.status)+'" style="font-size:8px">'+totalPct(p)+'%</span></div>';}).join("");}
+function goView(v){view=v;selId=null;["overview","pipeline","analytics"].forEach(function(n){var el=document.getElementById("nav-"+n);if(el)el.className="sb-nav"+(n===v?" active":"");});document.getElementById("view-label").textContent={overview:"Overview",pipeline:"Pipeline",analytics:"Analytics"}[v]||v;render();}
+function render(){renderSidebar();if(view==="overview")renderOverview();else if(view==="pipeline")renderPipeline();else renderAnalytics();}
+
+document.getElementById("modal-mask").addEventListener("click",function(e){if(e.target===this)closeModal();});
+document.getElementById("cnf-mask").addEventListener("click",function(e){if(e.target===this)closeCnf();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeModal();closeCnf();}});
+render();
+</script>
+</body>
+</html>
